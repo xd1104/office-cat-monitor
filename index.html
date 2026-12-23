@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>貓咪監控台</title>
+<style>
+  :root { --bg: #f6f1ea; --card: #fffdf9; --ink: #2e2a26; --ink2: #6f675e; --line: #eadfce; --accent: #c78a3a; --ok: #4f8a5b; --warn: #c78a3a; --bad: #b5533c; --idle: #8d857b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1c1a18; --card: #272421; --ink: #efe9e1; --ink2: #aaa196; --line: #3a3530; --accent: #d9a05a; --ok: #7cba88; --warn: #d9a05a; --bad: #e08a72; --idle: #a39a8f; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 40px; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Noto Sans TC", sans-serif; }
+  main { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--ink2); font-size: 13px; margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .name { font-size: 18px; font-weight: 700; }
+  .pill { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .idle { color: var(--idle); }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .row span:first-child { color: var(--ink2); flex: none; }
+  .row span:last-child { text-align: right; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; font-size: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  button { height: 44px; padding: 0 18px; font-size: 15px; font-weight: 600; color: #fff; background: var(--accent); border: none; border-radius: 10px; }
+  details { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 3px; }
+  summary { font-size: 14px; font-weight: 600; min-height: 32px; cursor: pointer; }
+  .day { color: var(--ink2); font-size: 13px; margin: 12px 0 2px; }
+  .say { padding: 7px 0; font-size: 15px; overflow-wrap: anywhere; }
+  .say small { display: block; color: var(--ink2); font-size: 12px; }
+  .msg { color: var(--bad); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>貓咪監控台</h1>
+  <p class="sub" id="sub"></p>
+  <div id="root"></div>
+</main>
+<script>
+const KEY = 'oc-monitor-pass'
+const WRAPPED_KEY = {"iter":600000,"salt":"WKVzHRdlkEyhPHCBF93ubA==","iv":"0AdSMjGFkvuGoHES","data":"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"}
+const root = document.getElementById('root')
+const sub = document.getElementById('sub')
+const store = {
+  get() { try { return localStorage.getItem(KEY) } catch { return null } },
+  set(v) { try { localStorage.setItem(KEY, v) } catch {} },
+  del() { try { localStorage.removeItem(KEY) } catch {} }
+}
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+async function decrypt(box, pass) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey'])
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(box.salt), iterations: box.iter }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(box.iv) }, key, b64(box.data))
+  return JSON.parse(new TextDecoder().decode(plain))
+}
+async function openPrivateKey(pass) {
+  const w = WRAPPED_KEY
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey'])
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(w.salt), iterations: w.iter }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
+  const der = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(w.iv) }, key, b64(w.data))
+  return crypto.subtle.importKey('pkcs8', der, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt'])
+}
+async function unseal(sealed, priv) {
+  const [ek, iv, ct] = sealed.split('.').map(b64)
+  const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, priv, ek)
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)))
+}
+const TIER = (n) => n < 20 ? '剛認識' : n < 50 ? '認得她了' : n < 80 ? '熟了' : '很深'
+const SAY_KIND = { share: '主動搭話', news: '講時事', ritual: '打招呼', travel: '旅行', greet: '回她點牠', caught: '摸魚被抓', chat: '聊天', proactive: '主動搭話' }
+function talk(s) {
+  if (!s) return ''
+  let day = ''
+  const lines = s.lines.map((l) => {
+    const d = new Date(l.at)
+    const today = d.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'short' })
+    const head = today === day ? '' : `<p class="day">${esc(today)}</p>`
+    day = today
+    return `${head}<div class="say"><small>${esc(d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }))}・${esc(SAY_KIND[l.kind] || '其他')}</small>${esc(l.text)}</div>`
+  }).join('')
+  return `<div class="row"><span>親密度</span><span>${s.score === null ? '不明' : `${esc(s.score)}（${TIER(s.score)}）`}</span></div>
+    <div class="row"><span>上次互動</span><span>${s.lastInteractionAt ? ago(s.lastInteractionAt) : '不明'}</span></div>
+    <details open><summary>貓最近說的話</summary>${lines || '<p class="day">這 7 天沒說話</p>'}</details>`
+}
+const ago = (iso) => {
+  const m = Math.floor((Date.now() - Date.parse(iso)) / 60000)
+  if (!Number.isFinite(m)) return '不明'
+  if (m < 60) return `${Math.max(m, 0)} 分鐘前`
+  if (m < 1440) return `${Math.floor(m / 60)} 小時前`
+  return `${Math.floor(m / 1440)} 天前`
+}
+const AI = { ok: ['正常', 'ok'], credit: ['額度用完了，要儲值', 'bad'], rejected: ['key 不能用', 'bad'], 'no-key': ['沒有 key', 'bad'], off: ['被關掉了', 'warn'], unknown: ['暫時不確定', 'idle'] }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+function backupText(b) {
+  if (!b.enabled) return ['還沒設 PIN', 'warn']
+  if (b.failed) return ['最近一次失敗', 'warn']
+  return b.lastAt ? [ago(b.lastAt), 'ok'] : ['還沒備份', 'warn']
+}
+function card(c) {
+  const offline = Date.now() - Date.parse(c.at) > 2.5 * 3600000
+  const ai = AI[c.ai] || AI.unknown
+  const bk = backupText(c.backup)
+  const bad = ai[1] === 'bad' || c.errors24h > 0
+  const warn = ai[1] === 'warn' || bk[1] === 'warn'
+  const pill = bad ? ['要處理', 'bad'] : warn ? ['要注意', 'warn'] : offline ? ['沒開著', 'idle'] : ['正常', 'ok']
+  return `<section class="card"><div class="head"><span class="name">${esc(c.name || '（沒有名字）')}</span><span class="pill ${pill[1]}">${pill[0]}</span></div>
+    <div class="row"><span>最後回報</span><span>${ago(c.at)}</span></div>
+    <div class="row"><span>AI</span><span class="${ai[1]}">${ai[0]}</span></div>
+    <div class="row"><span>雲端備份</span><span class="${bk[1]}">${bk[0]}</span></div>
+    <div class="row"><span>程式錯誤（24 小時）</span><span class="${c.errors24h > 0 ? 'bad' : 'ok'}">${c.errors24h > 0 ? esc(c.errors24h) + ' 筆' : '沒有'}</span></div>
+    <div class="row"><span>版本</span><span>${esc(c.version)}</span></div>${talk(c.speech)}</section>`
+}
+function askPass(msg) {
+  root.innerHTML = `${msg ? `<p class="msg">${msg}</p>` : ''}<form id="f"><input id="p" type="password" placeholder="密碼" autocomplete="current-password"><button>進入</button></form>`
+  document.getElementById('f').onsubmit = (e) => { e.preventDefault(); load(document.getElementById('p').value.trim()) }
+}
+async function load(pass) {
+  let box
+  try {
+    const r = await fetch(`health.enc.json?t=${Date.now()}`, { cache: 'no-store' })
+    if (!r.ok) throw new Error(String(r.status))
+    box = await r.json()
+  } catch {
+    root.innerHTML = '<p class="msg">讀不到資料，等一下再重新整理。</p>'
+    return
+  }
+  let data
+  try {
+    data = await decrypt(box, pass)
+  } catch {
+    store.del()
+    askPass('密碼不對。')
+    return
+  }
+  store.set(pass)
+  if (data.cats.some((c) => c.sealed)) {
+    const priv = await openPrivateKey(pass).catch(() => null)
+    for (const c of data.cats) c.speech = c.sealed && priv ? await unseal(c.sealed, priv).catch(() => null) : null
+  }
+  sub.textContent = `資料更新於 ${ago(data.at)}`
+  root.innerHTML = data.cats.length ? data.cats.map(card).join('') : '<p>還沒有貓回報。</p>'
+}
+const saved = store.get()
+if (saved) load(saved)
+else askPass('')
+</script>
+</body>
+</html>
